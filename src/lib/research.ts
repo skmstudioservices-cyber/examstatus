@@ -33,7 +33,16 @@ ${pageText.slice(0, 12000)}`;
       { role: 'user', content: prompt }
     ]
   });
-  const text = typeof result === 'string' ? result : result?.response || '';
+  // Workers AI text-generation now returns the OpenAI chat shape
+  // ({ choices: [{ message: { content } }] }) instead of the legacy { response }.
+  // Reading only .response made every extraction look empty ("No JSON from model").
+  const text =
+    typeof result === 'string'
+      ? result
+      : (result?.response ??
+         result?.choices?.[0]?.message?.content ??
+         result?.result?.response ??
+         '') || '';
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('No JSON from model');
   const parsed = JSON.parse(match[0]);
@@ -145,11 +154,25 @@ export async function runResearchFetch(
       let modelId = 'heuristic';
       let rawJson = '';
       if (ai) {
-        const out = await extractWithAi(ai, text, url);
-        extracted = out.post;
-        confidence = out.confidence;
-        modelId = '@cf/meta/llama-3.1-8b-instruct-fast';
-        rawJson = out.raw;
+        try {
+          const out = await extractWithAi(ai, text, url);
+          extracted = out.post;
+          confidence = out.confidence;
+          modelId = '@cf/meta/llama-3.1-8b-instruct-fast';
+          rawJson = out.raw;
+        } catch (aiErr: any) {
+          // Never drop a discovered notice because the model failed.
+          // Keep a low-confidence heuristic draft for review instead.
+          const h = heuristicFromHtml(html, url);
+          extracted = h as unknown as Partial<Post>;
+          rawJson = JSON.stringify(h);
+          modelId = 'heuristic-ai-fallback';
+          confidence = 0.4;
+          await db
+            .prepare(`INSERT INTO ai_run_logs (source_url, outcome, detail) VALUES (?, 'fallback', ?)`)
+            .bind(url, String(aiErr?.message || 'ai error').slice(0, 200))
+            .run();
+        }
       } else {
         extracted = heuristicFromHtml(html, url);
         rawJson = JSON.stringify(extracted);

@@ -168,8 +168,21 @@ export async function runResearchWorker(
 
   const batch = newUrls.slice(0, 8);
   const draftIds = batch.length ? await runResearchFetch(db, ai, theme, batch, createdBy) : [];
+  // Only claim 'queued' for URLs that actually produced a draft.
+  // Previously every URL in the batch was marked queued even when the AI
+  // extraction threw, which hid 566 failures behind a clean-looking log.
+  const produced = new Set(
+    (
+      await db
+        .prepare(
+          `SELECT raw_source_url FROM ai_drafts WHERE raw_source_url IN (${batch.map(() => '?').join(',') || "''"})`
+        )
+        .bind(...batch)
+        .all()
+    ).results?.map((r: any) => String(r.raw_source_url)) || []
+  );
   for (const url of batch) {
-    await recordCrawl(db, url, 'queued');
+    await recordCrawl(db, url, produced.has(url) ? 'queued' : 'no_output');
   }
 
   const stats = {

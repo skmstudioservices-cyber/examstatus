@@ -14,7 +14,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const country = String(cf.country || '');
   const ua = context.request.headers.get('user-agent') || '';
   const isAllowedCrawler =
-    /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|apis-google|googleother|storebot-google|bingbot|msnbot|adidxbot|claude-user|claude-searchbot|chatgpt-user|oai-searchbot|perplexity-user/i.test(ua);
+    // 22 Nov 2026 SKM audit: own automation was geo-refused from US runners.
+    // ExamStatusAuditBot (self-audit) and IndexNow pinger got 403 on every request.
+    // Allowlisted here only; the bot BLOCK list is untouched.
+    /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|apis-google|googleother|storebot-google|bingbot|msnbot|adidxbot|claude-user|claude-searchbot|chatgpt-user|oai-searchbot|perplexity-user|examstatusauditbot|digipincode-indexnow|google-site-verification/i.test(ua);
 
   if (country && country !== 'IN' && !isAllowedCrawler) {
     return new Response('Not available in your region', {

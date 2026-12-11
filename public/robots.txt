@@ -9,10 +9,22 @@ User-agent: Bingbot
 Allow: /
 
 # --- AI / LLM bots blocked (request-quota protection, 25 Sep 2026) ---
+# --- 11 Dec 2026: four bots unblocked (owner request, one commit) ---
+#   GoogleOther     : Google's secondary crawler. The worker geo guard ALREADY
+#                     allowed it since 3 Nov, so the robots block made that
+#                     allowance dead code. No training use.
+#   Google-Extended : Gemini training/grounding only - never Googlebot. Removing
+#                     it does not change Search crawling; it lets our pages be
+#                     cited in AI answers.
+#   OAI-SearchBot   : ChatGPT search referral bot - sends real visitors. The geo
+#                     guard already allowed it (dead code until now).
+#   PerplexityBot   : Perplexity search referral bot. Geo guard updated in the
+#                     same commit (it only allowed Perplexity-User before).
+#   Still blocked on purpose: GPTBot, ClaudeBot, CCBot, Bytespider, Amazonbot,
+#   Applebot-Extended, meta-*, and the SEO crawlers - training/aggregation only,
+#   no referral traffic, and they cost quota.
+#   Rollback: git revert of this commit restores the four groups.
 User-agent: GPTBot
-Disallow: /
-
-User-agent: OAI-SearchBot
 Disallow: /
 
 User-agent: ChatGPT-User
@@ -42,19 +54,10 @@ Disallow: /
 User-agent: CCBot
 Disallow: /
 
-User-agent: Google-Extended
-Disallow: /
-
-User-agent: GoogleOther
-Disallow: /
-
 User-agent: Gemini-Deep-Research
 Disallow: /
 
 User-agent: Google-CloudVertexBot
-Disallow: /
-
-User-agent: PerplexityBot
 Disallow: /
 
 User-agent: Perplexity-User

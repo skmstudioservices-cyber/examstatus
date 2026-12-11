@@ -7,6 +7,9 @@ import { defineMiddleware } from 'astro:middleware';
  *   - chat-retrieval agents (Claude-User, ChatGPT-User, OAI-SearchBot,
  *     Claude-SearchBot, Perplexity-User) - one fetch per human action
  * Training-only bots (GPTBot, ClaudeBot, CCBot...) are NOT allowed.
+ * 11 Dec 2026: perplexitybot + google-extended added - robots.txt now allows
+ *   them, and without this line the geo guard would 403 them outside India
+ *   (the exact dead-code defect that hid Bingbot for 32 days).
  * Cached for a year so repeat offenders cost zero CPU.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -17,7 +20,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // 22 Nov 2026 SKM audit: own automation was geo-refused from US runners.
     // ExamStatusAuditBot (self-audit) and IndexNow pinger got 403 on every request.
     // Allowlisted here only; the bot BLOCK list is untouched.
-    /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|apis-google|googleother|storebot-google|bingbot|msnbot|adidxbot|claude-user|claude-searchbot|chatgpt-user|oai-searchbot|perplexity-user|examstatusauditbot|digipincode-indexnow|google-site-verification/i.test(ua);
+    /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|apis-google|googleother|storebot-google|bingbot|msnbot|adidxbot|claude-user|claude-searchbot|chatgpt-user|oai-searchbot|perplexity-user|perplexitybot|google-extended|examstatusauditbot|digipincode-indexnow|google-site-verification/i.test(ua);
 
   if (country && country !== 'IN' && !isAllowedCrawler) {
     return new Response('Not available in your region', {

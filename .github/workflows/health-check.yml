@@ -1,8 +1,11 @@
 name: Site Health Check
 
+# 14 Dec 2026 — cron REMOVED. The identical check now runs from
+# digipincode-india/.github/workflows/health-check.yml (job: examstatus), which
+# removed the duplicate `*/30` cron that fired on every :00 and :30 in two repos.
+# This file stays for a manual self-check. Reversible: restore the schedule block.
+
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:
